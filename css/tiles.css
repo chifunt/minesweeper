@@ -1,18 +1,30 @@
 #minesweeper-grid {
   width: 100%;
   height: auto;
-  display: flex;
+  display: grid;
   justify-content: center;
-  align-items: center;
+  align-content: center;
+  /* The board fits the screen, so touches here are for playing, not panning. */
+  touch-action: none;
+}
+
+.grid-enter {
+  animation: grid-in 240ms ease-out;
+}
+
+.grid-lost {
+  animation: grid-shake 360ms ease-out;
 }
 
 .tile {
+  position: relative;
   aspect-ratio: 1 / 1;
   border-radius: 0.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 0.1rem solid var(--base-color);
+  transition: transform 90ms ease-out, box-shadow 150ms ease-out, background-color 120ms;
 }
 
 .tile-hidden {
@@ -21,13 +33,16 @@
   background-image: linear-gradient(to bottom, #fff, transparent);
 }
 
-.tile-hidden:hover {
-  box-shadow: 0 0 2.2rem var(--hl-med-color) inset;
+@media (hover: hover) {
+  .tile-hidden:hover {
+    box-shadow: 0 0 2.2rem var(--hl-med-color) inset;
+  }
 }
 
 .tile-revealed {
   background-color: var(--hl-high-color);
   box-shadow: 0 0 1rem black inset;
+  animation: tile-reveal 240ms ease-out var(--delay, 0ms) backwards;
 }
 
 .tile-flagged:hover {
@@ -38,10 +53,12 @@
 .tile-bomb img {
   height: 60%;
   filter: drop-shadow(0 0.1rem 0.2rem black);
+  animation: icon-pop 260ms cubic-bezier(0.3, 1.6, 0.5, 1) var(--delay, 0ms) backwards;
 }
 
 .tile-hit {
   background-color: var(--love-color);
+  animation: tile-hit 420ms ease-out;
 }
 
 .tile-misflag {
@@ -57,6 +74,26 @@
 
 .tile-highlight {
   background-color: var(--hl-med-color);
+  transform: scale(0.92);
+}
+
+.tile-cursor {
+  outline: 0.2rem solid var(--foam-color);
+  outline-offset: -0.2rem;
+  box-shadow: 0 0 0.8rem var(--foam-color);
+  z-index: 1;
+}
+
+/* A gold wave rolls out from the winning click and leaves a soft rim behind. */
+.grid-won .tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 calc(var(--tile-size) * 0.35) var(--gold-color) inset;
+  opacity: 0.3;
+  animation: win-wave 900ms ease-out var(--win-delay, 0ms) both;
 }
 
 /* --- */
@@ -78,7 +115,7 @@
 }
 
 .tile-number-5 {
-  color: maroon;
+  color: sandybrown;
 }
 
 .tile-number-6 {
@@ -86,9 +123,69 @@
 }
 
 .tile-number-7 {
-  color: black;
+  color: var(--text-color);
 }
 
 .tile-number-8 {
-  color: grey;
+  color: darkgray;
+}
+
+/* --- */
+
+@keyframes grid-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes grid-shake {
+  20% { transform: translateX(-0.4rem); }
+  40% { transform: translateX(0.35rem); }
+  60% { transform: translateX(-0.2rem); }
+  80% { transform: translateX(0.1rem); }
+}
+
+/* Until its turn in the ripple, a tile keeps looking hidden. */
+@keyframes tile-reveal {
+  0% {
+    background-color: var(--subtle-color);
+    background-image: linear-gradient(to bottom, #fff, transparent);
+    box-shadow: 0 0 1rem var(--hl-med-color) inset;
+    color: transparent;
+    text-shadow: none;
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes tile-hit {
+  0% {
+    transform: scale(1.25);
+    box-shadow: 0 0 2rem var(--love-color);
+  }
+}
+
+@keyframes win-wave {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.3;
+  }
 }

@@ -5,14 +5,23 @@
 import { GameState } from "./gameState.js";
 
 /**
- * Starts the game timer and invokes the update callback every second.
- * @param {Function} updateCallback - A function that receives the elapsed time in milliseconds.
+ * Writes the elapsed time to the timer display as mm:ss.
+ * @param {number} elapsed - Elapsed time in milliseconds.
  */
-export function startTimer(updateCallback) {
+function renderTime(elapsed) {
+  const minutes = String(Math.floor(elapsed / 60000)).padStart(2, "0");
+  const seconds = String(Math.floor((elapsed % 60000) / 1000)).padStart(2, "0");
+  document.getElementById("timer").textContent = `${minutes}:${seconds}`;
+}
+
+/**
+ * Starts the game timer and updates the display every second.
+ */
+export function startTimer() {
+  stopTimer();
   GameState.startTime = Date.now();
   GameState.timerInterval = setInterval(() => {
-    const elapsed = Date.now() - GameState.startTime;
-    updateCallback(elapsed);
+    renderTime(Date.now() - GameState.startTime);
   }, 1000);
 }
 
@@ -21,4 +30,13 @@ export function startTimer(updateCallback) {
  */
 export function stopTimer() {
   clearInterval(GameState.timerInterval);
+  GameState.timerInterval = null;
+}
+
+/**
+ * Stops the timer and resets the display to 00:00.
+ */
+export function resetTimer() {
+  stopTimer();
+  renderTime(0);
 }

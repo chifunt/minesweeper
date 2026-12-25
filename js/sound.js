@@ -60,7 +60,8 @@ function playSound(name) {
   const sound = sounds[name];
   if (sound?.audio) {
     sound.audio.currentTime = 0;
-    sound.audio.play();
+    // Browsers reject play() until the page has had a user gesture; that's fine to ignore.
+    sound.audio.play().catch(() => {});
   }
 }
 

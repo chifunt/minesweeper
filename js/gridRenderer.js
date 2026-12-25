@@ -3,57 +3,87 @@
  * Handles the rendering and updating of the game grid.
  */
 import { GameState } from "./gameState.js";
-import { playSound } from "./sound.js";
+
+/** Tile elements indexed as tiles[row][col], rebuilt on every render. */
+let tiles = [];
+
+/** Delay between each ring of a reveal ripple, and the cap so big openings stay snappy. */
+const RIPPLE_STEP_MS = 22;
+const RIPPLE_MAX_MS = 320;
 
 /**
- * Calculates the optimal tile size (in pixels) for the given grid dimensions.
+ * Returns the DOM element for a tile.
+ * @param {number} row
+ * @param {number} col
+ * @returns {HTMLElement|undefined}
+ */
+export function getTile(row, col) {
+  return tiles[row]?.[col];
+}
+
+/**
+ * Calculates the optimal tile size (in pixels) for the given grid dimensions,
+ * based on the space actually left over once the top UI is laid out.
+ * The game screen must be visible when this is called.
  * @param {number} rows
  * @param {number} cols
  * @returns {number} Tile size in pixels.
  */
 export function getTileSize(rows, cols) {
-  const availableWidth = window.innerWidth;
-  const availableHeight = window.innerHeight * 0.8; // Reserve some space for UI.
+  const screen = document.getElementById("screen-game");
+  const topUI = document.getElementById("top-ui");
+  const style = getComputedStyle(screen);
+  const gap = parseFloat(style.rowGap) || 0;
+  const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  const availableWidth = screen.clientWidth - padX;
+  const availableHeight = screen.clientHeight - padY - topUI.offsetHeight - gap;
   const tileWidth = availableWidth / cols;
   const tileHeight = availableHeight / rows;
-  return Math.floor(Math.min(tileWidth, tileHeight));
+  return Math.max(8, Math.floor(Math.min(tileWidth, tileHeight)));
 }
 
 /**
  * Renders the grid of tiles in the DOM.
  * @param {number} rows - Number of rows.
  * @param {number} cols - Number of columns.
- * @param {Object} tileEventHandlers - An object containing the event handlers for tiles.
  */
-export function renderGrid(rows, cols, tileEventHandlers) {
+export function renderGrid(rows, cols) {
   const gridContainer = document.getElementById("minesweeper-grid");
   gridContainer.innerHTML = "";
-
-  const tileSize = getTileSize(rows, cols);
-  gridContainer.style.setProperty("--tile-size", `${tileSize}px`);
-  gridContainer.style.display = "grid";
-  gridContainer.style.gridTemplateRows = `repeat(${rows}, ${tileSize}px)`;
-  gridContainer.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
+  tiles = [];
 
   for (let i = 0; i < rows; i++) {
+    const row = [];
     for (let j = 0; j < cols; j++) {
       const tile = document.createElement("div");
       tile.classList.add("tile", "tile-hidden");
       tile.dataset.row = i.toString();
       tile.dataset.col = j.toString();
-
-      // Prevent the default right-click context menu.
-      tile.addEventListener("contextmenu", (e) => e.preventDefault());
-      tile.addEventListener("mousedown", tileEventHandlers.handleMouseDown);
-      tile.addEventListener("mouseup", tileEventHandlers.handleMouseUp);
-      tile.addEventListener("mouseenter", () => {
-        if (!GameState.gameOver && tile.classList.contains("tile-hidden")) {
-          playSound("tileHover");  // Play the hover sound
-        }
-      });
       gridContainer.appendChild(tile);
+      row.push(tile);
     }
+    tiles.push(row);
   }
+  updateGrid();
+
+  // Replay the board entrance animation.
+  gridContainer.classList.remove("grid-enter");
+  void gridContainer.offsetWidth;
+  gridContainer.classList.add("grid-enter");
+}
+
+/**
+ * Returns a stagger delay for a tile based on its distance from an origin tile.
+ * @param {number} row
+ * @param {number} col
+ * @param {[number, number]|null} origin
+ * @returns {number} Delay in milliseconds.
+ */
+export function rippleDelay(row, col, origin) {
+  if (!origin) return 0;
+  const distance = Math.max(Math.abs(row - origin[0]), Math.abs(col - origin[1]));
+  return Math.min(distance * RIPPLE_STEP_MS, RIPPLE_MAX_MS);
 }
 
 /**
@@ -61,15 +91,17 @@ export function renderGrid(rows, cols, tileEventHandlers) {
  * @param {number} row
  * @param {number} col
  * @param {boolean} [hit=false] - If true, indicates that this mine was the hit mine.
+ * @param {number} [delay=0] - Animation delay (ms) so reveals ripple outwards.
  */
-export function updateTileDOM(row, col, hit = false) {
+export function updateTileDOM(row, col, hit = false, delay = 0) {
   const { board } = GameState;
   const cell = board[row][col];
-  const tile = document.querySelector(`.tile[data-row="${row}"][data-col="${col}"]`);
+  const tile = getTile(row, col);
   if (!tile) return;
 
+  tile.style.setProperty("--delay", `${delay}ms`);
   if (cell.revealed) {
-    tile.classList.remove("tile-hidden");
+    tile.classList.remove("tile-hidden", "tile-flagged", "tile-highlight");
     tile.classList.add("tile-revealed");
     tile.innerHTML = "";
     if (cell.mine) {
@@ -108,7 +140,8 @@ export function updateMineCounter() {
 }
 
 /**
- * Recalculates the grid layout and updates all tiles (e.g., on window resize).
+ * Recalculates the grid layout (e.g., on window resize). Tile contents scale
+ * with --tile-size, so the tiles themselves don't need re-rendering.
  */
 export function updateGrid() {
   const gridContainer = document.getElementById("minesweeper-grid");
@@ -117,10 +150,4 @@ export function updateGrid() {
   gridContainer.style.setProperty("--tile-size", `${tileSize}px`);
   gridContainer.style.gridTemplateRows = `repeat(${rows}, ${tileSize}px)`;
   gridContainer.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
-
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      updateTileDOM(i, j);
-    }
-  }
 }

@@ -20,14 +20,16 @@ This Minesweeper clone reproduces the classic game mechanics:
 - **Left click** to reveal tiles.
 - **Right click** to flag/unflag tiles.
 - **Chording** (left click on a number) to reveal adjacent tiles when enough flags are placed.
-- A timer and mine counter track your progress.
+- **Long-press** on touch screens to flag/unflag tiles.
+- A timer (starting on your first reveal) and mine counter track your progress.
 
 The game ensures that the first click is always safe by delaying mine placement until after the initial move.
 
 ## Features
 
 - **Multiple Difficulty Levels:** Choose between Beginner, Intermediate, and Expert configurations.
-- **Responsive Design:** The grid adjusts dynamically to fit the screen size.
+- **Responsive Design:** The grid sizes itself to the space left under the top bar, and wide boards stand upright on portrait phones.
+- **Touch and Keyboard Play:** Long-press to flag on phones; arrow keys, Enter and F to play without a mouse.
 - **Sound Effects:** Enjoy audio feedback for actions such as clicking, hovering, and game events.
 - **Clean Modular Code:** Organized code structure with dedicated modules for game state, rendering, input handling, and more.
 
@@ -66,17 +68,20 @@ The project is organized as follows:
 │   ├── topui.css
 │   └── vignettes.css
 ├── index.html
-└── js
-    ├── gameController.js
-    ├── gameState.js
-    ├── gridRenderer.js
-    ├── inputHandler.js
-    ├── main.js
-    ├── minefield.js
-    ├── screens.js
-    ├── sound.js
-    ├── timer.js
-    └── uiSounds.js
+├── package.json
+├── js
+│   ├── gameController.js
+│   ├── gameState.js
+│   ├── gridRenderer.js
+│   ├── inputHandler.js
+│   ├── main.js
+│   ├── minefield.js
+│   ├── screens.js
+│   ├── sound.js
+│   ├── timer.js
+│   └── uiSounds.js
+└── tests
+    └── minefield.test.js
 ```
 
 ### Root Files
@@ -85,6 +90,7 @@ The project is organized as follows:
 - **.gitignore:** Specifies files and directories for Git to ignore.
 - **README.md:** This documentation file.
 - **index.html:** The main HTML file that bootstraps the Minesweeper game.
+- **package.json:** Only used to run the unit tests (`npm test`); the game itself has no dependencies or build step.
 
 ### Assets
 
@@ -159,7 +165,8 @@ The project is organized as follows:
 
 - **inputHandler.js:**
   Handles user input on the game grid:
-  - Mouse clicks (left/right)
+  - Mouse, touch and pen via pointer events (right click / long-press to flag)
+  - Keyboard cursor (arrow keys, Enter, F)
   - Chording logic for number tiles
   - Delegates actions to reveal tiles or toggle flags
 
@@ -187,17 +194,26 @@ The project is organized as follows:
 
 ## How to Play
 
-- **Left Click:** Reveal a tile. If the tile is blank, a flood-fill reveals surrounding blank areas.
-- **Right Click:** Toggle a flag on a tile to mark it as potentially containing a mine.
-- **Chording:** Left click on a revealed number (with the correct number of adjacent flags) to reveal surrounding tiles.
+- **Left Click / Tap:** Reveal a tile. If the tile is blank, a flood-fill reveals surrounding blank areas. Drag off the board before releasing to cancel.
+- **Right Click / Ctrl+Click / Long-press:** Toggle a flag on a tile to mark it as potentially containing a mine.
+- **Chording:** Left click or tap a revealed number (with the correct number of adjacent flags) to reveal surrounding tiles.
+- **Keyboard:** Arrow keys move a cursor over the board, Enter reveals or chords, F flags.
 - **Spacebar:** Reset the game.
+
+## Running Tests
+
+```
+npm test
+```
+
+Runs the board-logic unit tests in `tests/` with Node's built-in test runner (no install needed).
 
 ## Customization
 
 - **Difficulty Levels:**
   - **Beginner:** 8×8 grid with 10 mines.
   - **Intermediate:** 16×16 grid with 40 mines.
-  - **Expert:** 16×30 grid with 99 mines.
+  - **Expert:** 16×30 grid with 99 mines (shown 30×16 on portrait screens).
 
 - **Responsive Grid:**
   The tile size adjusts automatically based on the window dimensions to ensure optimal display on various devices.

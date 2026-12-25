@@ -9,6 +9,7 @@ body {
   user-select: none;
   font-family: "Iosevka";
   font-size: 4rem;
+  touch-action: manipulation;
 }
 
 button {
@@ -19,10 +20,35 @@ button {
   border: 0.3rem solid var(--text-color);
   border-radius: 1rem;
   padding: 1rem;
+  transition: box-shadow 150ms, color 150ms, border-color 150ms, transform 90ms;
 }
 
-button:hover {
+button:focus-visible {
+  outline: none;
+}
+
+/* Only real pointers hover; on touch screens the glow would stick after a tap. */
+@media (hover: hover) {
+  button:hover {
+    box-shadow: 0 0 1rem white;
+    color: white;
+    border: 0.3rem solid white;
+  }
+}
+
+button:focus-visible {
   box-shadow: 0 0 1rem white;
   color: white;
   border: 0.3rem solid white;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

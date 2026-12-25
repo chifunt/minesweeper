@@ -1,19 +1,21 @@
 #screen-mainmenu h1 {
-  font-size: 15vw;
+  font-size: min(15vw, 28vh);
   color: var(--gold-color);
   text-shadow: 0 0 1.5rem var(--gold-color);
 }
 
 #difficulty-buttons-container {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 3vw;
 }
 
 .difficulty-button {
-  font-size: 4vw;
+  font-size: clamp(1.1rem, min(4vw, 7vh), 4rem);
 }
 
 #help-button {
-  width: 7vw;
-  font-size: 2.5vw;
+  width: max(3rem, 7vw);
+  font-size: clamp(1.1rem, 2.5vw, 2.5rem);
 }

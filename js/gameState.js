@@ -12,5 +12,5 @@ export const GameState = {
   timerInterval: null,
   startTime: null,
   gameOver: false,
-  activeTile: null,
+  cursor: null,
 };
